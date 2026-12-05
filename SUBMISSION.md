@@ -1,6 +1,6 @@
 **Submission Header**: Problem 1 – High-Precision Bond Pricing Engine  
 **Candidate Name**: Vinit Kumar Arora  
-**Institution & Roll Identifier**: VIT Bhopal | [PLACEHOLDER — DO NOT INVENT]  
+**Institution & Roll Identifier**: VIT Bhopal | 23BAI10615  
 **GitHub Repository Link**: https://github.com/vinitk1509/yubi-bond-pricing-engine  
 **Target Commit Hash**: See `git rev-parse HEAD` on `main` (codebase freeze: `865782c2cf3dca2494cf7d06aedde5cbdaaa7930` + Stage 8 Docker/docs commit)
 
