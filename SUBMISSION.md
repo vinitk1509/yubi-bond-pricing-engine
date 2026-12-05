@@ -2,7 +2,7 @@
 **Candidate Name**: Vinit Kumar Arora  
 **Institution & Roll Identifier**: VIT Bhopal | 23BAI10615  
 **GitHub Repository Link**: https://github.com/vinitk1509/yubi-bond-pricing-engine  
-**Target Commit Hash**: See `git rev-parse HEAD` on `main` (codebase freeze: `865782c2cf3dca2494cf7d06aedde5cbdaaa7930` + Stage 8 Docker/docs commit)
+**Target Commit Hash**: `c752166f6f00898ab09e52daebc3170c50d76d15` (frozen implementation commit on `main`)
 
 ## 1. Problem Definition
 Construct a deterministic, high-throughput fixed-rate bond pricing engine in Java 21 that models complex term-sheet conventions, day-count fractions, cash-flow schedules, discount-curve valuation, and midpoint arc price elasticity of demand, backed by relational persistence and reproducible containerized execution.
@@ -35,5 +35,5 @@ Measured via `PricingBenchmarkRunner` (5,000-run warm-up; 10Y semi-annual bullet
 - **10× Scale Bottleneck**: At 10× API throughput, synchronous per-request PostgreSQL writes (`pricing_results` + `pricing_cash_flows`) and HikariCP connection pool saturation become the primary bottleneck. Remediation: batch JDBC inserts, read-through caching of immutable `MarketDataSnapshot`s, and asynchronous audit persistence via an outbox/queue.
 
 ## 8. AI Assistance Audit Log (Mandatory)
-- **Tools Used**: Antigravity AI Coding Assistant for staged documentation, Java/Spring Boot implementation, Flyway SQL, JUnit 5 tests, and Docker configuration; all outputs verified by compilation, automated tests, and manual trace fixtures.
+- **Tools Used**: ChatGPT for initial requirements breakdown and architecture planning; Antigravity AI Coding Assistant for staged Java/Spring Boot implementation, Flyway SQL, JUnit 5 tests, and Docker configuration. All outputs were verified by compilation, automated tests, and manual trace fixtures.
 - **Genuine AI-Generated Bug & Fix**: In Stage 6, the AI generated `BondPricingApiIntegrationTest` using `@Testcontainers` (`1.20.4`), assuming Windows Docker Desktop named-pipe auto-detection. Running `mvnw test` failed with `IllegalStateException: Could not find a valid Docker environment` on Docker Desktop `29.2.0` (even with `DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine`). **Diagnosis**: Testcontainers `1.20.4` named-pipe strategy failed on this Docker Desktop version and coupled unit runs to Docker. **Fix**: Migrated integration tests to Maven Failsafe (`BondPricingApiIT`) with `@DynamicPropertySource` against a live `postgres:16-alpine` container; verified `24` unit + `3` PostgreSQL integration tests passing via `mvnw verify`.
