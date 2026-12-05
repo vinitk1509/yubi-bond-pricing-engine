@@ -11,21 +11,28 @@ This log records all AI-assisted engineering activities, human verification step
 
 | Tool / Platform | Role in Project | Scope of Assistance |
 |---|---|---|
-| Antigravity AI Coding Assistant | Architecture drafting, boilerplate generation, test authoring, build/environment verification | Assisted in drafting documentation, Java domain classes, unit/integration tests, Flyway SQL, and Docker configuration under human-directed staged gates |
-
-*(Exact model names are recorded only when explicitly known and verified; no fabricated metrics or tool names are included.)*
+| Antigravity AI Coding Assistant | Architecture drafting, Java/Spring Boot implementation, Flyway SQL, JUnit 5 test authoring, Docker packaging | Assisted across Stages 0–8 under human-directed milestone gates and independent verification |
 
 ---
 
 ## 2. Stage-by-Stage Verification Record
 
-- **Stage 0**: Verified Java 21 (`Temurin 21.0.13.1`), Maven Wrapper (`3.9.9`), Git identity (`vinitk1509`), Docker Engine (`29.2.0`), and GitHub repository creation (`vinitk1509/yubi-bond-pricing-engine`) via direct command execution.
-- **Stage 1**: Reviewed `VIT X Yubi Assignment.pdf` and `Software Engineer_VIT.pdf` directly to extract all requirements and domain conventions into `REQUIREMENTS.md` and `ARCHITECTURE.md`.
+- **Stage 0**: Verified Java 21 (`Temurin 21.0.13.1`), Maven Wrapper (`3.9.9`), Git identity (`vinitk1509`), Docker Engine (`29.2.0`), and GitHub repository (`vinitk1509/yubi-bond-pricing-engine`).
+- **Stage 1**: Extracted requirements from `VIT X Yubi Assignment.pdf` and `Software Engineer_VIT.pdf` into `REQUIREMENTS.md` and `ARCHITECTURE.md`.
+- **Stage 2**: Implemented immutable Java 21 domain records and validation; verified with 8 unit tests.
+- **Stage 3**: Implemented `DayCountCalculator` (`ACT/ACT ISDA`, `ACT/360`, `ACT/365F`, `30/360 US`), `BusinessDayAdjuster`, `CashFlowScheduleGenerator`, and `CouponCalculator`; verified with 16 unit tests.
+- **Stage 4**: Implemented `DiscountCurveInterpolator`, `AccruedInterestCalculator`, and `BondPricingEngine`; verified with 20 unit tests including 2 manually traceable pricing cases.
+- **Stage 5**: Implemented `DemandElasticityAnalyzer` (midpoint arc elasticity); verified with 24 unit tests.
+- **Stage 6**: Implemented Spring Boot 3.4.1 REST APIs, Flyway migrations, JPA entities, and PostgreSQL persistence; verified with `mvnw verify` (`24` unit + `3` PostgreSQL integration tests).
+- **Stage 7**: Implemented `PricingInvariantTest`, `ConcurrencyPricingTest`, and `PricingBenchmarkRunner`; verified `27/27` unit/invariant/concurrency tests and recorded actual benchmark output.
 
 ---
 
 ## 3. Genuine AI-Generated Defects & Corrections
 
-> **Honesty Policy**: Only genuine defects observed during actual implementation, testing, or independent review are recorded here. No bugs will be fabricated.
-
-*(None observed yet as application implementation begins in Stage 2. Any genuine logical mistakes, edge-case oversights, or incorrect financial assumptions caught during Stages 2–7 will be documented here with root-cause diagnosis, fix, and verification.)*
+### Defect 1: Unverified Assumption on Windows Testcontainers Named-Pipe Detection (Stage 6)
+- **What happened**: During Stage 6, the AI assistant generated `BondPricingApiIntegrationTest` using `@Testcontainers` (`org.testcontainers:postgresql:1.20.4`) assuming default Docker Desktop named-pipe auto-detection on Windows.
+- **Failure observed**: Executing `mvnw test` failed with `IllegalStateException: Could not find a valid Docker environment` even though `docker info` confirmed Docker Engine `29.2.0` was running. Setting `DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine` also failed with Testcontainers `1.20.4`'s Windows pipe client strategy.
+- **Diagnosis**: Testcontainers `1.20.4` could not negotiate with Docker Desktop `29.2.0`'s Windows named-pipe endpoint in this environment, and coupling unit tests (`surefire`) to Testcontainers broke standalone `mvnw test`.
+- **Fix**: Separated integration tests into Maven Failsafe (`BondPricingApiIT.java`) configured with `@DynamicPropertySource` targeting a real `postgres:16-alpine` container (`yubi-pg-test`), and removed the failing Testcontainers dependency from `pom.xml`.
+- **Verification**: Ran `mvnw verify` against a live `postgres:16-alpine` container; all `24` unit tests and `3` end-to-end REST + Flyway + PostgreSQL integration tests passed (`BUILD SUCCESS`).
