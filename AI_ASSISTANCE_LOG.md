@@ -11,7 +11,8 @@ This log records all AI-assisted engineering activities, human verification step
 
 | Tool / Platform | Role in Project | Scope of Assistance |
 |---|---|---|
-| Antigravity AI Coding Assistant | Architecture drafting, Java/Spring Boot implementation, Flyway SQL, JUnit 5 test authoring, Docker packaging | Assisted across Stages 0–8 under human-directed milestone gates and independent verification |
+| ChatGPT | Requirements & architecture advisor | Assisted with initial requirements breakdown and architectural planning prior to implementation |
+| Antigravity AI Coding Assistant | Implementation, testing & packaging | Assisted across Stages 0–8 with Java/Spring Boot implementation, Flyway SQL, JUnit 5 tests, and Docker configuration under human-directed milestone gates |
 
 ---
 

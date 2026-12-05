@@ -13,6 +13,7 @@ import com.yubi.bondpricing.persistence.PricingResultEntity;
 import com.yubi.bondpricing.persistence.PricingResultJpaRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -124,8 +125,36 @@ public class PricingApplicationService {
     private Bond resolveAndPersistBondIfNeeded(PricingCommand command) {
         if (command.inlineBond() != null) {
             Bond inline = command.inlineBond();
-            if (!bondRepository.existsById(inline.bondId())) {
-                bondRepository.save(BondEntity.fromDomain(inline));
+            String holidayDates = inline.holidayCalendar().holidays().stream()
+                    .sorted()
+                    .map(LocalDate::toString)
+                    .collect(java.util.stream.Collectors.joining(","));
+            int inserted = bondRepository.insertIfAbsent(
+                    inline.bondId(),
+                    inline.issuer(),
+                    inline.currency().getCurrencyCode(),
+                    inline.faceValue(),
+                    inline.couponRate(),
+                    inline.issueDate(),
+                    inline.maturityDate(),
+                    inline.couponFrequency().name(),
+                    inline.redemptionValue(),
+                    inline.dayCountConvention().name(),
+                    inline.businessDayConvention().name(),
+                    inline.holidayCalendar().name(),
+                    holidayDates,
+                    inline.endOfMonth(),
+                    inline.stubType().name()
+            );
+            if (inserted == 0) {
+                Bond existing = bondRepository.findById(inline.bondId())
+                        .map(BondEntity::toDomain)
+                        .orElseThrow(() -> new DataIntegrityViolationException(
+                                "Bond conflict for bondId: " + inline.bondId()));
+                if (!termsMatch(existing, inline)) {
+                    throw new DataIntegrityViolationException(
+                            "Conflicting bond terms for existing bondId: " + inline.bondId());
+                }
             }
             return inline;
         }
@@ -135,6 +164,23 @@ public class PricingApplicationService {
         return bondRepository.findById(command.bondId())
                 .map(BondEntity::toDomain)
                 .orElseThrow(() -> new ResourceNotFoundException("Bond not found: " + command.bondId()));
+    }
+
+    private static boolean termsMatch(Bond a, Bond b) {
+        return a.bondId().equals(b.bondId())
+                && a.issuer().equals(b.issuer())
+                && a.currency().equals(b.currency())
+                && a.faceValue().compareTo(b.faceValue()) == 0
+                && a.couponRate().compareTo(b.couponRate()) == 0
+                && a.issueDate().equals(b.issueDate())
+                && a.maturityDate().equals(b.maturityDate())
+                && a.couponFrequency() == b.couponFrequency()
+                && a.redemptionValue().compareTo(b.redemptionValue()) == 0
+                && a.dayCountConvention() == b.dayCountConvention()
+                && a.businessDayConvention() == b.businessDayConvention()
+                && a.holidayCalendar().equals(b.holidayCalendar())
+                && a.endOfMonth() == b.endOfMonth()
+                && a.stubType() == b.stubType();
     }
 
     private MarketDataSnapshot resolveSnapshot(String snapshotId, Bond bond) {

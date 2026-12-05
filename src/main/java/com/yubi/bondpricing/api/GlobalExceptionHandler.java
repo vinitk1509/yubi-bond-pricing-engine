@@ -5,6 +5,7 @@ import com.yubi.bondpricing.domain.DomainValidationException;
 import com.yubi.bondpricing.marketdata.MarketDataException;
 import com.yubi.bondpricing.service.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -56,6 +57,16 @@ public class GlobalExceptionHandler {
     ) {
         return build(HttpStatus.NOT_FOUND, "Not Found",
                 ex.getMessage(), request.getRequestURI(), Map.of());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handleConflict(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request
+    ) {
+        return build(HttpStatus.CONFLICT, "Conflict",
+                "Database uniqueness or integrity constraint violated",
+                request.getRequestURI(), Map.of());
     }
 
     @ExceptionHandler(Exception.class)
